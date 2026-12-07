@@ -249,3 +249,13 @@ body.walk-open { overflow: hidden; }
   .walk-foot { flex-direction: column; align-items: stretch; }
   .walk-ctl { justify-content: space-between; }
 }
+
+.walk-ab { display: flex; align-items: center; gap: 0; margin-top: 12px; }
+.walk-ab[hidden] { display: none; }
+.walk-ab span { font-size: 0.9rem; color: #a9a6d2; margin-right: 10px; }
+.walk-ab button { font: 500 0.9rem var(--body); color: #efeaff; background: none; border: 2px solid #4a4b7d; padding: 5px 14px; cursor: pointer; }
+.walk-ab button:first-of-type { border-radius: 999px 0 0 999px; }
+.walk-ab button:last-of-type { border-radius: 0 999px 999px 0; border-left: 0; }
+.walk-ab button[aria-pressed="true"] { background: var(--gold); border-color: var(--gold); color: var(--night); }
+.walk-ab button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.walk-btn:disabled { opacity: 0.35; cursor: default; }

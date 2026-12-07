@@ -294,25 +294,26 @@ class RecordCard {
 /* ---------------- "See it at work": six animated steps on this record's real data ---------------- */
 const MASKLUT = ramp([[0, '#121334'], [0.55, '#6d5a8e'], [1, '#fff4d0']]);
 const OURS = { m1: 'U-Net', m2: 'U-Net', m4: 'U-Net', m5: 'U-Net', aalto: 'Aalto', m3: 'Aalto' };
-const STEPS = [
-  { title: 'The record', sub: 'sound wave', secs: 5 },
-  { title: 'A picture', sub: 'spectrogram', secs: 6 },
-  { title: 'The network', sub: 'looks at it', secs: 7 },
-  { title: 'A mask', sub: 'keep or turn down', secs: 5 },
-  { title: 'Apply it', sub: 'mask × picture', secs: 6 },
-  { title: 'Back to sound', sub: 'cleaned record', secs: 0 },   // lasts until the restored audio ends
+const STEPS = [   // secs = how long the animation takes; nothing moves on until you press Next
+  { title: 'The record', sub: 'sound wave', secs: 6 },
+  { title: 'A picture', sub: 'spectrogram', secs: 9 },
+  { title: 'The network', sub: 'looks at it', secs: 8 },
+  { title: 'A mask', sub: 'keep or turn down', secs: 6 },
+  { title: 'Apply it', sub: 'mask × picture', secs: 9 },
+  { title: 'Back to sound', sub: 'cleaned record', secs: 3 },
 ];
+const SNIP = 10;   // seconds of music played in the first and last step
 function captions(name, kind) {
   const net = kind === 'Aalto'
     ? `${name} runs two U-Nets in a row: the first does most of the cleaning, the second polishes the result. Each one squeezes the picture down to work out what is music and what is noise, then builds it back up to full size.`
     : `${name}'s U-Net squeezes the picture down to work out what is music and what is noise, then builds it back up to full size. The dashed links carry fine detail across, so nothing gets blurred.`;
   return [
-    'This is the record as found: 30 seconds of sound wave, with the hiss and crackle mixed right into the music.',
+    'This is the record as found: 30 seconds of sound wave, with the hiss and crackle mixed right into the music. You are hearing its loudest 10 seconds (the shaded part).',
     'The wave is cut into thousands of short slices. Each slice becomes a column of colour, low pitches at the bottom and high ones at the top. The hiss is the haze along the top.',
     net,
     `This is ${name}'s mask for this record, worked out from the sound before and after. Bright means keep, dark means turn down. Look for the bright lines of the music and the darker haze where the hiss was.`,
     'Multiplying the picture by the mask: as it passes, the haze of hiss fades and the music stays.',
-    `The clean picture is turned back into a sound wave. This is ${name}'s version, playing now from the same moment. The original wave is on top for comparison.`,
+    `The clean picture is turned back into a sound wave: the same 10 seconds, before (top) and after (bottom). Switch between Original and ${name} to hear the difference at the same moment.`,
   ];
 }
 
@@ -326,16 +327,24 @@ function effectiveMask(o, v, top) {   // how much of each spot the model kept, r
   for (let i = 0; i < n; i++) out[i] = ob[i] < top - SPEC.RANGE ? 0 : Math.max(0, Math.min(1, ratio[i] / g));
   return out;
 }
+function loudestStart(x, sr, len) {   // start (s) of the loudest len-second stretch, in 1-s steps
+  const sec = Math.floor(x.length / sr), e = [];
+  for (let s = 0; s < sec; s++) { let a = 0; for (let k = s * sr; k < (s + 1) * sr && k < x.length; k++) a += x[k] * x[k]; e.push(a); }
+  let best = 0, bestE = -1;
+  for (let s = 0; s + len <= sec; s++) { let t = 0; for (let k = s; k < s + len; k++) t += e[k]; if (t > bestE) { bestE = t; best = s; } }
+  return best;
+}
 
 const Walk = {
-  el: null, card: null, key: null, step: 0, t0: 0, elapsed: 0, paused: false, raf: 0, data: null, audio: null, trigger: null,
+  el: null, card: null, key: null, step: 0, t0: 0, raf: 0, data: null, audio: null, trigger: null, start: 0,
 
   setup() {
     this.el = document.getElementById('walk');
     if (!this.el) return;
     this.canvas = document.getElementById('walk-canvas'); this.ctx = this.canvas.getContext('2d');
     this.wait = document.getElementById('walk-wait'); this.cap = document.getElementById('walk-caption');
-    this.playBtn = document.getElementById('walk-play');
+    this.replayBtn = document.getElementById('walk-play'); this.nextBtn = document.getElementById('walk-next');
+    this.ab = document.getElementById('walk-ab');
     const list = document.getElementById('walk-steps');
     STEPS.forEach((s, i) => {
       const li = document.createElement('li');
@@ -346,8 +355,9 @@ const Walk = {
     this.stepEls = [...list.querySelectorAll('.walk-step')];
     document.getElementById('walk-close').addEventListener('click', () => this.close());
     document.getElementById('walk-back').addEventListener('click', () => this.go(Math.max(0, this.step - 1)));
-    document.getElementById('walk-next').addEventListener('click', () => this.go(Math.min(STEPS.length - 1, this.step + 1)));
-    this.playBtn.addEventListener('click', () => this.togglePause());
+    this.nextBtn.addEventListener('click', () => this.go(Math.min(STEPS.length - 1, this.step + 1)));
+    this.replayBtn.addEventListener('click', () => this.go(this.step));
+    this.ab.querySelectorAll('button').forEach(b => b.addEventListener('click', () => this.hear(b.dataset.ab)));
     this.el.addEventListener('click', e => { if (e.target === this.el) this.close(); });
     document.addEventListener('keydown', e => {
       if (this.el.hidden) return;
@@ -365,29 +375,27 @@ const Walk = {
     this.caps = captions(v.name, kind); this.kind = kind; this.name = v.name;
     document.getElementById('walk-title').textContent = `How ${v.name} cleans this record`;
     document.getElementById('walk-record').textContent = [card.rec.artist, card.rec.title].filter(Boolean).join(', ');
+    document.getElementById('walk-ab-rest').textContent = v.name;
     this.el.hidden = false; document.body.classList.add('walk-open');
     document.getElementById('walk-close').focus();
-    // start the sound inside the click, so the browser allows it
     this.stopAudio();
     this.orig = new Audio(card.rec.audio.original); this.rest = new Audio(card.rec.audio[this.key]);
-    this.rest.preload = 'auto'; this.audio = this.orig;
+    this.orig.preload = this.rest.preload = 'auto';
+    this.orig.play().then(() => { if (!this.data) this.orig.pause(); }).catch(() => {});   // unlock sound inside the click
     this.data = null; this.wait.hidden = false; this.wait.textContent = 'Getting the record ready…';
-    this.step = 0; this.elapsed = 0; this.paused = false; this.playBtn.textContent = 'Pause';
-    this.markSteps(); this.cap.textContent = this.caps[0];
-    this.orig.play().catch(() => {});
+    this.step = 0; this.markSteps(); this.cap.textContent = this.caps[0]; this.ab.hidden = true;
     this.fit();
     try {
       const [so, sv] = await Promise.all([card.spec('original'), card.spec(this.key)]);
       if (card.top == null) { let m = -Infinity; for (const x of so) if (x > m) m = x; card.top = m; }
-      const top = card.top;
+      const top = card.top, wo = card.waves.original, wv = card.waves[this.key];
+      this.start = loudestStart(wo, 44100, SNIP);
       this.data = {
-        wo: card.waves.original, wv: card.waves[this.key],
-        so: toCanvas(paint(level(so, top), SOUND)), sv: toCanvas(paint(level(sv, top), SOUND)),
+        wo, wv, so: toCanvas(paint(level(so, top), SOUND)), sv: toCanvas(paint(level(sv, top), SOUND)),
         mask: toCanvas(paint(effectiveMask(so, sv, top), MASKLUT)), env: {},
       };
       this.wait.hidden = true;
-      this.t0 = performance.now(); this.elapsed = 0;
-      this.loop();
+      if (!this.el.hidden) this.go(0);
     } catch (e) {
       this.wait.textContent = location.protocol === 'file:' ? 'This works when the page is opened from its web address.' : 'This record could not be loaded.';
     }
@@ -398,31 +406,31 @@ const Walk = {
     this.el.hidden = true; document.body.classList.remove('walk-open');
     if (this.trigger) this.trigger.focus();
   },
-  stopAudio() { for (const a of [this.orig, this.rest]) if (a) { a.pause(); } },
+  stopAudio() { for (const a of [this.orig, this.rest]) if (a) a.pause(); this.audio = null; },
 
-  togglePause() {
-    this.paused = !this.paused;
-    this.playBtn.textContent = this.paused ? 'Play' : 'Pause';
-    if (this.paused) { this.elapsed += (performance.now() - this.t0) / 1000; this.audio.pause(); }
-    else {
-      if (this.step === STEPS.length - 1 && this.audio.ended) { this.go(0); return; }
-      this.t0 = performance.now(); this.audio.play().catch(() => {}); this.loop();
-    }
+  playFrom(a, t) {   // play one version from time t; the snippet stops by itself after SNIP seconds
+    for (const x of [this.orig, this.rest]) if (x !== a) x.pause();
+    this.audio = a;
+    const go = () => { try { a.currentTime = t; } catch (e) {} a.play().catch(() => {}); };
+    if (a.readyState >= 1) go(); else a.addEventListener('loadedmetadata', go, { once: true });
+  },
+  hear(which) {   // last step: switch between the original and the cleaned version at the same moment
+    const a = which === 'orig' ? this.orig : this.rest, other = which === 'orig' ? this.rest : this.orig;
+    let t = this.audio ? this.audio.currentTime : this.start;
+    if (t < this.start || t >= this.start + SNIP - 0.2) t = this.start;
+    this.ab.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.ab === which)));
+    other.pause(); this.playFrom(a, t);
   },
 
   go(i) {
-    const was = this.step; this.step = i; this.elapsed = 0; this.t0 = performance.now();
-    const now = this.audio ? this.audio.currentTime : 0;
-    const want = i === STEPS.length - 1 ? this.rest : this.orig;       // the cleaned version plays in the last step
-    if (want !== this.audio) {
-      this.audio.pause(); this.audio = want;
-      const jump = () => { try { want.currentTime = Math.min(now, (want.duration || 30) - 0.5); } catch (e) {} };
-      if (want.readyState >= 1) jump(); else want.addEventListener('loadedmetadata', jump, { once: true });
-    }
-    if (i === 0 && was !== 0) { try { this.orig.currentTime = 0; } catch (e) {} }
-    if (this.paused) { this.paused = false; this.playBtn.textContent = 'Pause'; }
-    this.audio.play().catch(() => {});
+    if (!this.data) return;
+    this.step = i; this.t0 = performance.now(); this.done = false;
     this.markSteps(); this.cap.textContent = this.caps[i];
+    this.nextBtn.classList.remove('main'); this.nextBtn.disabled = i === STEPS.length - 1;
+    this.ab.hidden = i !== STEPS.length - 1;
+    if (i === 0) this.playFrom(this.orig, this.start);
+    else if (i === STEPS.length - 1) this.hear('rest');
+    else this.stopAudio();
     this.loop();
   },
 
@@ -440,23 +448,20 @@ const Walk = {
   loop() {
     cancelAnimationFrame(this.raf);
     const tick = () => {
-      if (this.el.hidden || this.paused) return;
+      if (this.el.hidden) return;
+      if (this.audio && this.audio.currentTime >= this.start + SNIP) this.audio.pause();      // stop at the end of the 10 seconds
       this.draw();
-      const s = STEPS[this.step], t = this.elapsed + (performance.now() - this.t0) / 1000;
-      if (s.secs && t >= s.secs) { this.go(this.step + 1); return; }
-      if (!s.secs && this.audio.ended) { this.paused = true; this.playBtn.textContent = 'Watch again'; this.draw(); return; }
+      if (!this.done && this.progress() >= 1) {
+        this.done = true;
+        if (this.step < STEPS.length - 1) this.nextBtn.classList.add('main');                // ready for the next step
+      }
       this.raf = requestAnimationFrame(tick);
     };
     this.raf = requestAnimationFrame(tick);
   },
 
-  progress() {
-    const s = STEPS[this.step];
-    if (REDUCED) return 1;
-    if (!s.secs) return 1;
-    const t = this.elapsed + (this.paused ? 0 : (performance.now() - this.t0) / 1000);
-    return Math.min(1, t / (s.secs * 0.8));                  // finish the motion a little before the step ends
-  },
+  progress() { return REDUCED ? 1 : Math.min(1, (performance.now() - this.t0) / 1000 / STEPS[this.step].secs); },
+  ease(p) { return p < 0.5 ? 2 * p * p : 1 - (-2 * p + 2) ** 2 / 2; },
 
   envelope(x, w) {   // min and max of the wave for each pixel column
     const key = (x === this.data.wo ? 'o' : 'v') + w;
@@ -486,18 +491,23 @@ const Walk = {
     c.fillStyle = color; c.fillText(text, x, y); c.restore();
   },
   line(x, y0, y1, color = '#fff4d0', w = 2) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = w; c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y1); c.stroke(); c.restore(); },
+  snippet(x0, w, y0, h) {   // shade the 10 seconds being played, and show where playback is
+    const dur = (this.data.wo.length / 44100) || 30, c = this.ctx;
+    const a = x0 + w * this.start / dur, b = x0 + w * Math.min(dur, this.start + SNIP) / dur;
+    c.save(); c.fillStyle = 'rgba(232, 181, 71, 0.12)'; c.fillRect(a, y0, b - a, h); c.restore();
+    if (this.audio && !this.audio.paused) this.line(x0 + w * this.audio.currentTime / dur, y0, y0 + h, '#fff4d0', 1.5);
+  },
 
   draw() {
     const c = this.ctx, W = this.W, H = this.H;
     if (!W) return;
     c.clearRect(0, 0, W, H);
     if (!this.data) return;
-    const d = this.data, p = this.progress(), pad = 18, x0 = pad, w = W - 2 * pad, y0 = 16, h = H - 40;
-    const playX = x0 + w * Math.min(1, (this.audio.currentTime || 0) / (this.audio.duration || 30));
+    const d = this.data, p = this.ease(this.progress()), pad = 18, x0 = pad, w = W - 2 * pad, y0 = 16, h = H - 40;
     switch (this.step) {
       case 0: {   // the record: the wave draws itself
+        this.snippet(x0, w, y0, h);
         this.wave(d.wo, x0, y0, w, h, '#e8b547', p);
-        this.line(playX, y0, y0 + h, '#fff4d0', 1.5);
         this.label('the original record', x0, H - 10);
         break;
       }
@@ -505,7 +515,7 @@ const Walk = {
         const cut = x0 + w * p;
         this.image(d.so, x0, y0, w, h, cut - x0);
         c.save(); c.beginPath(); c.rect(cut, y0, x0 + w - cut, h); c.clip(); this.wave(d.wo, x0, y0, w, h, '#e8b547', 1, 0.85); c.restore();
-        this.line(cut, y0, y0 + h, '#fff4d0', 2);
+        if (p < 1) this.line(cut, y0, y0 + h, '#fff4d0', 2);
         this.label('high', x0 + 10, y0 + 18, 'left', '#e6e3fa', true); this.label('low', x0 + 10, y0 + h - 8, 'left', '#e6e3fa', true);
         this.label('slices of sound become columns of colour', x0, H - 10);
         break;
@@ -514,23 +524,23 @@ const Walk = {
         const thumbW = Math.max(70, w * 0.17), ih = h * 0.82, iy = y0 + (h - ih) / 2;
         this.image(d.so, x0, iy, thumbW, ih);
         const mx = x0 + w - thumbW;
-        this.image(d.mask, mx, iy, thumbW, ih, thumbW, Math.max(0, (p - 0.6) / 0.4));
+        this.image(d.mask, mx, iy, thumbW, ih, thumbW, Math.max(0, (p - 0.65) / 0.35));
         c.save(); c.strokeStyle = '#4a4b7d'; c.lineWidth = 1; c.strokeRect(mx + 0.5, iy + 0.5, thumbW - 1, ih - 1); c.restore();
         const bx0 = x0 + thumbW + 22, bx1 = mx - 22, span = bx1 - bx0;
         const hs = [0.8, 0.56, 0.36, 0.2, 0.36, 0.56, 0.8], n = hs.length, slot = span / n, bw = Math.min(56, slot * 0.62), cy = y0 + h / 2;
         const xs = hs.map((_, i) => bx0 + slot * (i + 0.5));
-        c.save(); c.setLineDash([4, 5]); c.lineDashOffset = -performance.now() / 60; c.strokeStyle = 'rgba(232,181,71,0.75)'; c.lineWidth = 1.4;
+        c.save(); c.setLineDash([4, 5]); c.lineDashOffset = REDUCED ? 0 : -performance.now() / 120; c.strokeStyle = 'rgba(232,181,71,0.75)'; c.lineWidth = 1.4;
         for (let i = 0; i < 3; i++) { const a = xs[i], b = xs[n - 1 - i], top = cy - hs[i] * h / 2 - 6; c.beginPath(); c.moveTo(a, top); c.quadraticCurveTo((a + b) / 2, top - 26 + i * 10, b, top); c.stroke(); }
         c.restore();
-        const lit = Math.floor(p * (n + 0.999));
+        const lit = Math.floor(p * (n + 0.999));      // blocks light up one by one as the picture passes through
         hs.forEach((f, i) => {
           const bh = f * h, x = xs[i] - bw / 2, y = cy - bh / 2;
           c.save(); c.fillStyle = i === 3 ? '#b44a5e' : (i < lit ? '#5a3a80' : '#3a2a5e'); c.strokeStyle = '#e8b547'; c.lineWidth = 1.5;
           c.beginPath(); c.roundRect ? c.roundRect(x, y, bw, bh, 6) : c.rect(x, y, bw, bh); c.fill(); c.stroke(); c.restore();
         });
-        if (!REDUCED) {   // a few dots travelling through
+        if (!REDUCED) {   // a few dots travelling through, slowly
           const pathX = t => x0 + thumbW + (mx - x0 - thumbW) * t;
-          for (let k = 0; k < 3; k++) { const t = ((performance.now() / 2600) + k / 3) % 1; c.save(); c.fillStyle = '#fff4d0'; c.globalAlpha = 0.9 - k * 0.2;
+          for (let k = 0; k < 3; k++) { const t = ((performance.now() / 5200) + k / 3) % 1; c.save(); c.fillStyle = '#fff4d0'; c.globalAlpha = 0.9 - k * 0.2;
             c.beginPath(); c.arc(pathX(t), cy, 4 - k * 0.6, 0, Math.PI * 2); c.fill(); c.restore(); }
         }
         this.label('picture in', x0 + thumbW / 2, H - 10, 'center');
@@ -539,7 +549,7 @@ const Walk = {
         break;
       }
       case 3: {   // the mask
-        this.image(d.mask, x0, y0, w, h, w * Math.min(1, p * 1.15));
+        this.image(d.mask, x0, y0, w, h, w * p);
         this.label('bright = keep', x0, H - 10); this.label('dark = turn down', x0 + w, H - 10, 'right');
         break;
       }
@@ -547,19 +557,21 @@ const Walk = {
         const cut = x0 + w * p;
         this.image(d.so, x0, y0, w, h);
         this.image(d.sv, x0, y0, w, h, cut - x0);
-        const band = Math.min(60, w * 0.08);
-        c.save(); c.beginPath(); c.rect(cut, y0, band, h); c.clip(); c.globalAlpha = 0.85; c.drawImage(d.mask, x0, y0, w, h); c.restore();
-        this.line(cut, y0, y0 + h, '#fff4d0', 2);
-        this.label('cleaned', x0, H - 10); this.label('original', x0 + w, H - 10, 'right');
+        if (p < 1) {
+          const band = Math.min(60, w * 0.08);
+          c.save(); c.beginPath(); c.rect(cut, y0, band, h); c.clip(); c.globalAlpha = 0.85; c.drawImage(d.mask, x0, y0, w, h); c.restore();
+          this.line(cut, y0, y0 + h, '#fff4d0', 2);
+        }
+        this.label('cleaned', x0, H - 10); this.label(p < 1 ? 'original' : 'all cleaned', x0 + w, H - 10, 'right');
         break;
       }
       case 5: {   // back to sound
         const hh = (h - 12) / 2;
+        this.snippet(x0, w, y0, h);
         this.wave(d.wo, x0, y0, w, hh, '#b44a5e', 1, 0.8);
-        this.wave(d.wv, x0, y0 + hh + 12, w, hh, '#e8b547', 1);
-        this.line(playX, y0, y0 + h, '#fff4d0', 1.5);
+        this.wave(d.wv, x0, y0 + hh + 12, w, hh, '#e8b547', p);
         this.label('original', x0 + 10, y0 + 16, 'left', '#e6e3fa', true);
-        this.label(`${this.name}, now playing`, x0 + 10, y0 + hh + 30, 'left', '#e6e3fa', true);
+        this.label(this.name, x0 + 10, y0 + hh + 30, 'left', '#e6e3fa', true);
         break;
       }
     }
