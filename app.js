@@ -302,7 +302,8 @@ const STEPS = [   // secs = how long the animation takes; nothing moves on until
   { title: 'Apply it', sub: 'mask × picture', secs: 9 },
   { title: 'Back to sound', sub: 'cleaned record', secs: 3 },
 ];
-const SNIP = 10;   // seconds of music played in the first and last step
+const SNIP = 10;
+const SCRUB = { 1: 'Drag to compare the wave and the picture', 3: 'Drag to reveal the mask', 4: 'Drag to compare original and cleaned' };   // seconds of music played in the first and last step
 function captions(name, kind) {
   const net = kind === 'Aalto'
     ? `${name} runs two U-Nets in a row: the first does most of the cleaning, the second polishes the result. Each one squeezes the picture down to work out what is music and what is noise, then builds it back up to full size.`
@@ -358,10 +359,19 @@ const Walk = {
     this.nextBtn.addEventListener('click', () => this.go(Math.min(STEPS.length - 1, this.step + 1)));
     this.replayBtn.addEventListener('click', () => this.go(this.step));
     this.ab.querySelectorAll('button').forEach(b => b.addEventListener('click', () => this.hear(b.dataset.ab)));
+    this.scrub = document.getElementById('walk-scrub'); this.slider = document.getElementById('walk-slider');
+    this.slider.addEventListener('input', () => { this.manual = this.slider.value / 1000; });
+    const box = this.canvas.parentElement; let dragging = false;
+    const at = e => { const r = box.getBoundingClientRect(), pad = 18; return Math.max(0, Math.min(1, (e.clientX - r.left - pad) / (r.width - 2 * pad))); };
+    box.addEventListener('pointerdown', e => { if (this.scrub.hidden) return; dragging = true; box.setPointerCapture(e.pointerId); this.setManual(at(e)); });
+    box.addEventListener('pointermove', e => { if (dragging) this.setManual(at(e)); });
+    box.addEventListener('pointerup', () => { dragging = false; });
+    box.addEventListener('pointercancel', () => { dragging = false; });
     this.el.addEventListener('click', e => { if (e.target === this.el) this.close(); });
     document.addEventListener('keydown', e => {
       if (this.el.hidden) return;
       if (e.key === 'Escape') this.close();
+      else if (e.target === this.slider) return;                     // arrows move the slider when it has focus
       else if (e.key === 'ArrowRight') this.go(Math.min(STEPS.length - 1, this.step + 1));
       else if (e.key === 'ArrowLeft') this.go(Math.max(0, this.step - 1));
     });
@@ -422,9 +432,12 @@ const Walk = {
     other.pause(); this.playFrom(a, t);
   },
 
+  setManual(v) { this.manual = v; this.slider.value = Math.round(v * 1000); },
+
   go(i) {
     if (!this.data) return;
-    this.step = i; this.t0 = performance.now(); this.done = false;
+    this.step = i; this.t0 = performance.now(); this.done = false; this.manual = null;
+    this.scrub.hidden = true; this.canvas.parentElement.classList.remove('draggable');
     this.markSteps(); this.cap.textContent = this.caps[i];
     this.nextBtn.classList.remove('main'); this.nextBtn.disabled = i === STEPS.length - 1;
     this.ab.hidden = i !== STEPS.length - 1;
@@ -454,6 +467,10 @@ const Walk = {
       if (!this.done && this.progress() >= 1) {
         this.done = true;
         if (this.step < STEPS.length - 1) this.nextBtn.classList.add('main');                // ready for the next step
+        if (SCRUB[this.step]) {                                                               // now you can drag back and forth
+          document.getElementById('walk-scrub-label').textContent = SCRUB[this.step];
+          this.slider.value = 1000; this.scrub.hidden = false; this.canvas.parentElement.classList.add('draggable');
+        }
       }
       this.raf = requestAnimationFrame(tick);
     };
@@ -503,7 +520,8 @@ const Walk = {
     if (!W) return;
     c.clearRect(0, 0, W, H);
     if (!this.data) return;
-    const d = this.data, p = this.ease(this.progress()), pad = 18, x0 = pad, w = W - 2 * pad, y0 = 16, h = H - 40;
+    const d = this.data, pad = 18, x0 = pad, w = W - 2 * pad, y0 = 16, h = H - 40;
+    const p = this.manual != null ? this.manual : this.ease(this.progress());
     switch (this.step) {
       case 0: {   // the record: the wave draws itself
         this.snippet(x0, w, y0, h);
@@ -515,7 +533,7 @@ const Walk = {
         const cut = x0 + w * p;
         this.image(d.so, x0, y0, w, h, cut - x0);
         c.save(); c.beginPath(); c.rect(cut, y0, x0 + w - cut, h); c.clip(); this.wave(d.wo, x0, y0, w, h, '#e8b547', 1, 0.85); c.restore();
-        if (p < 1) this.line(cut, y0, y0 + h, '#fff4d0', 2);
+        if (p < 1 || this.manual != null) this.line(cut, y0, y0 + h, '#fff4d0', 2);
         this.label('high', x0 + 10, y0 + 18, 'left', '#e6e3fa', true); this.label('low', x0 + 10, y0 + h - 8, 'left', '#e6e3fa', true);
         this.label('slices of sound become columns of colour', x0, H - 10);
         break;
@@ -550,6 +568,7 @@ const Walk = {
       }
       case 3: {   // the mask
         this.image(d.mask, x0, y0, w, h, w * p);
+        if (this.manual != null) this.line(x0 + w * p, y0, y0 + h, '#fff4d0', 2);
         this.label('bright = keep', x0, H - 10); this.label('dark = turn down', x0 + w, H - 10, 'right');
         break;
       }
@@ -557,12 +576,13 @@ const Walk = {
         const cut = x0 + w * p;
         this.image(d.so, x0, y0, w, h);
         this.image(d.sv, x0, y0, w, h, cut - x0);
-        if (p < 1) {
-          const band = Math.min(60, w * 0.08);
+        if (p < 1 || this.manual != null) {
+          const band = this.manual != null ? 0 : Math.min(60, w * 0.08);
           c.save(); c.beginPath(); c.rect(cut, y0, band, h); c.clip(); c.globalAlpha = 0.85; c.drawImage(d.mask, x0, y0, w, h); c.restore();
           this.line(cut, y0, y0 + h, '#fff4d0', 2);
         }
         this.label('cleaned', x0, H - 10); this.label(p < 1 ? 'original' : 'all cleaned', x0 + w, H - 10, 'right');
+        if (this.manual != null) { this.label(this.name, x0 + 10, y0 + 18, 'left', '#e6e3fa', true); this.label('original', x0 + w - 10, y0 + 18, 'right', '#e6e3fa', true); }
         break;
       }
       case 5: {   // back to sound

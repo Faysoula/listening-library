@@ -6,7 +6,7 @@
 <title>Restoring Arabic 78s</title>
 <meta name="description" content="Hear and see what our restoration models remove from real Arabic 78 rpm records.">
 <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -144,6 +144,10 @@
     </div>
     <ol class="walk-steps" id="walk-steps"></ol>
     <div class="walk-canvas"><canvas id="walk-canvas"></canvas><p class="walk-wait" id="walk-wait">Getting the record ready…</p></div>
+    <div class="walk-scrub" id="walk-scrub" hidden>
+      <label for="walk-slider" id="walk-scrub-label">Drag to compare</label>
+      <input type="range" id="walk-slider" min="0" max="1000" value="1000">
+    </div>
     <div class="walk-ab" id="walk-ab" role="group" aria-label="Hear" hidden>
       <span>Hear</span>
       <button type="button" data-ab="orig" aria-pressed="false">Original</button>
@@ -160,7 +164,7 @@
   </div>
 </div>
 
-<script src="records.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="records.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
