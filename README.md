@@ -9,4 +9,8 @@ The page is plain HTML, CSS and JavaScript with no build step:
 - `records.js`: the list of records and their audio files
 - `audio1/` to `audio4/`: 30-second MP3 excerpts, one per record and version
 
-To view it locally, open `index.html` in a browser.
+To view it locally, open `index.html` in a browser (sound works; the spectrograms need a web address).
+- `fonts/`: Fraunces and Rubik web fonts (SIL Open Font License, see the license files)
+
+The spectrograms are drawn in the browser from the MP3s, so they only appear when the page is opened from its web
+address (for example GitHub Pages), not from a file on your computer.

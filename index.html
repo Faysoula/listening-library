@@ -3,39 +3,84 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Restoring Arabic 78s · Listening gallery</title>
-<meta name="description" content="Damaged Arabic 78 rpm records, before and after restoration by an existing model and by our own models.">
+<title>Restoring Arabic 78s</title>
+<meta name="description" content="Hear and see what our restoration models remove from real Arabic 78 rpm records.">
+<link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<header class="masthead">
-  <div class="wrap">
-    <p class="eyebrow">CMPS 364 · Advanced Machine Learning · American University of Beirut</p>
-    <h1>Restoring Arabic 78s</h1>
-    <p class="lede">
-      Early Arab music survives mainly on 78 rpm records full of hiss, crackle and clicks. We trained
-      restoration models on Arabic music and real record damage, and checked that they remove the noise
-      without bending the quarter tones of the maqam. This page lets you hear the results on real records.
-    </p>
-    <p class="byline">Faysal Elestwani · Leen Samidi · Wassim Al Harake</p>
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-text">
+      <h1>Restoring Arabic 78s</h1>
+      <p class="lede">
+        Arabic songs from the first half of the twentieth century survive mostly on 78 rpm records, buried under hiss,
+        crackle and clicks. We trained models to clean them up without bending the quarter tones that give maqam its
+        sound.
+      </p>
+      <p class="lede">
+        Below are 53 real records that none of our models ever trained on. Play one, switch between versions, and
+        watch the noise leave the picture.
+      </p>
+      <p class="team">Faysal Elestwani, Leen Samidi and Wassim Al Harake<br><span>CMPS 364, American University of Beirut</span></p>
+    </div>
+    <div class="hero-disc" aria-hidden="true">
+      <svg class="disc" id="hero-disc" viewBox="0 0 200 200">
+        <circle cx="100" cy="100" r="98" class="disc-body"/>
+        <g class="grooves">
+          <circle cx="100" cy="100" r="92"/><circle cx="100" cy="100" r="86"/><circle cx="100" cy="100" r="80"/>
+          <circle cx="100" cy="100" r="74"/><circle cx="100" cy="100" r="68"/><circle cx="100" cy="100" r="62"/>
+          <circle cx="100" cy="100" r="56"/><circle cx="100" cy="100" r="50"/>
+        </g>
+        <path class="shine" d="M100 8 A92 92 0 0 1 178 52" />
+        <circle cx="100" cy="100" r="40" class="disc-label"/>
+        <circle cx="100" cy="100" r="34" class="disc-label-ring"/>
+        <text x="100" y="94" class="disc-arabic" text-anchor="middle">٧٨</text>
+        <text x="100" y="125" class="disc-rpm" text-anchor="middle">rpm</text>
+        <circle cx="100" cy="100" r="3.2" class="disc-hole"/>
+      </svg>
+    </div>
   </div>
 </header>
 
 <main class="wrap">
 
-  <section class="intro">
-    <div class="intro-col">
+  <section class="guide" aria-label="How to use this page">
+    <div class="guide-col">
       <h2>How to listen</h2>
-      <ol>
-        <li>Press play on any record.</li>
-        <li>Switch versions while it plays. Playback continues from the same moment, so you only hear the difference.</li>
-        <li>Use headphones if you can. Phone speakers hide most of the hiss.</li>
+      <ol class="steps">
+        <li>Press the little record to play.</li>
+        <li>Switch versions while it plays. It carries on from the same moment, so you only hear what changed.</li>
+        <li>Headphones help. Phone speakers hide most of the hiss.</li>
       </ol>
-      <p class="note">Every version of a record is set to the same music level, so loudness doesn't decide what sounds better.</p>
+      <p class="aside">Every version of a record is set to the same music level, so none of them wins by being louder.</p>
     </div>
-    <div class="intro-col">
-      <h2>What we found</h2>
+
+    <div class="guide-col">
+      <h2>How damaged is each record?</h2>
+      <p class="aside tight">We scored every record from its background hiss and how many clicks it has per second, then split them into thirds.</p>
+      <ul class="key">
+        <li><span class="dot light"></span><b>Light</b> The noise is mostly audible in quiet moments.</li>
+        <li><span class="dot medium"></span><b>Medium</b> A steady hiss and some crackle under the music.</li>
+        <li><span class="dot heavy"></span><b>Heavy</b> Loud hiss and clicks that compete with the singer.</li>
+      </ul>
+    </div>
+
+    <div class="guide-col reading">
+      <h2>Reading the picture</h2>
+      <p class="aside tight">Each record shows a spectrogram: time runs left to right, pitch from low (bottom) to high (top), and brighter means louder.</p>
+      <ul class="legend-list">
+        <li><b>Hiss</b> is the grainy haze across the top.</li>
+        <li><b>Clicks</b> are thin vertical streaks.</li>
+        <li><b>The music</b> is the bright, wavy lines lower down.</li>
+      </ul>
+    </div>
+  </section>
+
+  <details class="findings">
+    <summary><span>What we found</span><span class="summary-hint">Open</span></summary>
+    <div class="findings-body">
       <ul>
         <li>In a blind listening test (39 listeners, 518 votes), every restoration was clearly preferred over the original record.</li>
         <li>Fine-tuning on real damaged Arabic records is audible: listeners preferred Model 4 over Model 2 by 29 votes to 7. Model 4, Aalto and Model 3 were statistically tied.</li>
@@ -43,7 +88,7 @@
         <li>No model bends the quarter tones: the measured pull toward Western notes is under half a cent, against 36.6 cents for a control built to Westernize them.</li>
       </ul>
     </div>
-  </section>
+  </details>
 
   <section class="gallery" aria-labelledby="gallery-title">
     <div class="gallery-head">
@@ -51,11 +96,11 @@
       <p class="count" id="count"></p>
     </div>
     <div class="toolbar">
-      <div class="filters" role="group" aria-label="Damage level">
+      <div class="filters" role="group" aria-label="Show records with">
         <button type="button" class="filter" data-filter="all" aria-pressed="true">All</button>
-        <button type="button" class="filter" data-filter="light" aria-pressed="false">Light damage</button>
-        <button type="button" class="filter" data-filter="medium" aria-pressed="false">Medium</button>
-        <button type="button" class="filter" data-filter="heavy" aria-pressed="false">Heavy</button>
+        <button type="button" class="filter" data-filter="light" aria-pressed="false"><span class="dot light"></span>Light</button>
+        <button type="button" class="filter" data-filter="medium" aria-pressed="false"><span class="dot medium"></span>Medium</button>
+        <button type="button" class="filter" data-filter="heavy" aria-pressed="false"><span class="dot heavy"></span>Heavy</button>
       </div>
       <label class="toggle">
         <input type="checkbox" id="show-db">
@@ -63,25 +108,26 @@
       </label>
     </div>
     <p class="db-help" id="db-help" hidden>
-      The number under each version is how much quieter the record's quietest passages became (mostly surface noise), in dB.
+      The number under each version is how much quieter the record's quietest moments became (mostly surface noise), in dB.
       More negative means more noise removed. It does not measure how natural the result sounds.
     </p>
     <div id="records" class="records"></div>
   </section>
 
-  <section class="legend" aria-labelledby="versions-title">
-    <h2 id="versions-title">The versions</h2>
-    <dl id="legend"></dl>
-  </section>
+  <details class="versions-info">
+    <summary><span>What each version is</span><span class="summary-hint">Open</span></summary>
+    <dl id="legend" class="versions-list"></dl>
+  </details>
 
 </main>
 
 <footer class="footer">
   <div class="wrap">
     <p>
-      All records are 30-second excerpts of unrestored Arabic 78s from the
-      <a href="https://great78.archive.org/">Great 78 Project</a> (Internet Archive). None of them were used to train any model.
-      Aalto's model: E. Moliner and V. Välimäki, <em>A Two-Stage U-Net for High-Fidelity Denoising of Historical Recordings</em>, ICASSP 2022.
+      The records are 30-second excerpts of unrestored Arabic 78s from the
+      <a href="https://great78.archive.org/">Great 78 Project</a> at the Internet Archive.
+      Aalto's model is from E. Moliner and V. Välimäki, <em>A Two-Stage U-Net for High-Fidelity Denoising of Historical Recordings</em>, ICASSP 2022.
+      Typefaces: Fraunces and Rubik, under the SIL Open Font License.
     </p>
   </div>
 </footer>
