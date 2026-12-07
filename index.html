@@ -6,7 +6,7 @@
 <title>Restoring Arabic 78s</title>
 <meta name="description" content="Hear and see what our restoration models remove from real Arabic 78 rpm records.">
 <link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -132,7 +132,30 @@
   </div>
 </footer>
 
-<script src="records.js"></script>
-<script src="app.js"></script>
+
+<div class="walk" id="walk" hidden>
+  <div class="walk-panel" role="dialog" aria-modal="true" aria-labelledby="walk-title">
+    <div class="walk-top">
+      <div>
+        <h2 id="walk-title">How this model cleans this record</h2>
+        <p class="walk-record" id="walk-record"></p>
+      </div>
+      <button type="button" class="walk-btn" id="walk-close">Close</button>
+    </div>
+    <ol class="walk-steps" id="walk-steps"></ol>
+    <div class="walk-canvas"><canvas id="walk-canvas"></canvas><p class="walk-wait" id="walk-wait">Getting the record ready…</p></div>
+    <div class="walk-foot">
+      <p class="walk-caption" id="walk-caption" aria-live="polite"></p>
+      <div class="walk-ctl">
+        <button type="button" class="walk-btn" id="walk-back">Back</button>
+        <button type="button" class="walk-btn main" id="walk-play">Pause</button>
+        <button type="button" class="walk-btn" id="walk-next">Next</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="records.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

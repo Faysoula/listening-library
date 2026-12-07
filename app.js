@@ -129,7 +129,7 @@ class RecordCard {
     this.key = this.versions[0].key;
     this.view = 'sound';
     this.audios = null; this.playing = false; this.duration = rec.seconds || 30;
-    this.specs = {}; this.pending = {}; this.top = null; this.front = 0; this.failed = false;
+    this.specs = {}; this.waves = {}; this.pending = {}; this.top = null; this.front = 0; this.failed = false;
     this.root = this.render();
   }
 
@@ -154,6 +154,7 @@ class RecordCard {
       <div class="controls">
         <button type="button" class="play" aria-label="Play">${MINI}</button>
         <span class="time">0:00 / ${fmt(this.duration)}</span>
+        <button type="button" class="how" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.4 5 L11 8 L6.4 11 Z" fill="currentColor"/></svg><span class="how-text"></span></button>
         <div class="view" role="group" aria-label="Picture shows">
           <button type="button" data-view="sound" aria-pressed="true">The sound</button>
           <button type="button" data-view="removed" aria-pressed="false">What it removed</button>
@@ -175,6 +176,8 @@ class RecordCard {
     this.specEl = card.querySelector('.spec'); this.msg = card.querySelector('.spec-msg'); this.tag = card.querySelector('.spec-tag');
     this.head = card.querySelector('.playhead'); this.time = card.querySelector('.time'); this.playBtn = card.querySelector('.play');
     this.playBtn.addEventListener('click', () => this.toggle());
+    this.howBtn = card.querySelector('.how');
+    this.howBtn.addEventListener('click', () => Walk.open(this, this.howBtn));
     card.querySelectorAll('.view button').forEach(b => b.addEventListener('click', () => this.setView(b.dataset.view)));
     this.specEl.addEventListener('click', e => { const box = this.specEl.getBoundingClientRect(); this.seekTo((e.clientX - box.left) / box.width * this.duration); });
     this.specEl.addEventListener('keydown', e => {
@@ -190,7 +193,7 @@ class RecordCard {
   /* pictures */
   async spec(key) {
     if (this.specs[key]) return this.specs[key];
-    if (!this.pending[key]) this.pending[key] = decode(this.rec.audio[key]).then(({ x, sr }) => (this.specs[key] = spectrogram(x, sr)));
+    if (!this.pending[key]) this.pending[key] = decode(this.rec.audio[key]).then(({ x, sr }) => { this.waves[key] = x; return (this.specs[key] = spectrogram(x, sr)); });
     return this.pending[key];
   }
   async showPicture() {
@@ -222,6 +225,8 @@ class RecordCard {
   warmUp() { for (const v of this.versions) this.spec(v.key).catch(() => {}); }     // decode every version so switching is instant
   updateTag() {
     const v = VERSIONS.find(x => x.key === this.key);
+    this.howBtn.hidden = this.key === 'original';
+    this.howBtn.querySelector('.how-text').textContent = `See ${v.name} at work`;
     this.tag.textContent = this.view === 'removed' ? (this.key === 'original' ? 'What it removed' : `Removed by ${v.name}`) : v.name;
   }
   setView(view) {
@@ -286,8 +291,284 @@ class RecordCard {
   }
 }
 
+/* ---------------- "See it at work": six animated steps on this record's real data ---------------- */
+const MASKLUT = ramp([[0, '#121334'], [0.55, '#6d5a8e'], [1, '#fff4d0']]);
+const OURS = { m1: 'U-Net', m2: 'U-Net', m4: 'U-Net', m5: 'U-Net', aalto: 'Aalto', m3: 'Aalto' };
+const STEPS = [
+  { title: 'The record', sub: 'sound wave', secs: 5 },
+  { title: 'A picture', sub: 'spectrogram', secs: 6 },
+  { title: 'The network', sub: 'looks at it', secs: 7 },
+  { title: 'A mask', sub: 'keep or turn down', secs: 5 },
+  { title: 'Apply it', sub: 'mask × picture', secs: 6 },
+  { title: 'Back to sound', sub: 'cleaned record', secs: 0 },   // lasts until the restored audio ends
+];
+function captions(name, kind) {
+  const net = kind === 'Aalto'
+    ? `${name} runs two U-Nets in a row: the first does most of the cleaning, the second polishes the result. Each one squeezes the picture down to work out what is music and what is noise, then builds it back up to full size.`
+    : `${name}'s U-Net squeezes the picture down to work out what is music and what is noise, then builds it back up to full size. The dashed links carry fine detail across, so nothing gets blurred.`;
+  return [
+    'This is the record as found: 30 seconds of sound wave, with the hiss and crackle mixed right into the music.',
+    'The wave is cut into thousands of short slices. Each slice becomes a column of colour, low pitches at the bottom and high ones at the top. The hiss is the haze along the top.',
+    net,
+    `This is ${name}'s mask for this record, worked out from the sound before and after. Bright means keep, dark means turn down. Look for the bright lines of the music and the darker haze where the hiss was.`,
+    'Multiplying the picture by the mask: as it passes, the haze of hiss fades and the music stays.',
+    `The clean picture is turned back into a sound wave. This is ${name}'s version, playing now from the same moment. The original wave is on top for comparison.`,
+  ];
+}
+
+function toCanvas(img) { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; c.getContext('2d').putImageData(img, 0, 0); return c; }
+function effectiveMask(o, v, top) {   // how much of each spot the model kept, read off from before and after
+  const ob = blur(o), vb = blur(v), n = ob.length, ratio = new Float32Array(n), loud = [];
+  for (let i = 0; i < n; i++) { ratio[i] = 10 ** ((vb[i] - ob[i]) / 20); if (ob[i] > top - 12) loud.push(ratio[i]); }
+  loud.sort((a, b) => a - b);
+  const g = loud.length ? loud[Math.floor(loud.length / 2)] : 1;    // the music level, so loud music reads as "keep"
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) out[i] = ob[i] < top - SPEC.RANGE ? 0 : Math.max(0, Math.min(1, ratio[i] / g));
+  return out;
+}
+
+const Walk = {
+  el: null, card: null, key: null, step: 0, t0: 0, elapsed: 0, paused: false, raf: 0, data: null, audio: null, trigger: null,
+
+  setup() {
+    this.el = document.getElementById('walk');
+    if (!this.el) return;
+    this.canvas = document.getElementById('walk-canvas'); this.ctx = this.canvas.getContext('2d');
+    this.wait = document.getElementById('walk-wait'); this.cap = document.getElementById('walk-caption');
+    this.playBtn = document.getElementById('walk-play');
+    const list = document.getElementById('walk-steps');
+    STEPS.forEach((s, i) => {
+      const li = document.createElement('li');
+      li.innerHTML = `<button type="button" class="walk-step"><b>${s.title}</b><span>${s.sub}</span></button>`;
+      li.firstChild.addEventListener('click', () => this.go(i));
+      list.appendChild(li);
+    });
+    this.stepEls = [...list.querySelectorAll('.walk-step')];
+    document.getElementById('walk-close').addEventListener('click', () => this.close());
+    document.getElementById('walk-back').addEventListener('click', () => this.go(Math.max(0, this.step - 1)));
+    document.getElementById('walk-next').addEventListener('click', () => this.go(Math.min(STEPS.length - 1, this.step + 1)));
+    this.playBtn.addEventListener('click', () => this.togglePause());
+    this.el.addEventListener('click', e => { if (e.target === this.el) this.close(); });
+    document.addEventListener('keydown', e => {
+      if (this.el.hidden) return;
+      if (e.key === 'Escape') this.close();
+      else if (e.key === 'ArrowRight') this.go(Math.min(STEPS.length - 1, this.step + 1));
+      else if (e.key === 'ArrowLeft') this.go(Math.max(0, this.step - 1));
+    });
+    window.addEventListener('resize', () => { if (!this.el.hidden) this.fit(); });
+  },
+
+  async open(card, trigger) {
+    if (current) current.pause();
+    this.card = card; this.key = card.key; this.trigger = trigger;
+    const v = VERSIONS.find(x => x.key === this.key), kind = OURS[this.key] || 'U-Net';
+    this.caps = captions(v.name, kind); this.kind = kind; this.name = v.name;
+    document.getElementById('walk-title').textContent = `How ${v.name} cleans this record`;
+    document.getElementById('walk-record').textContent = [card.rec.artist, card.rec.title].filter(Boolean).join(', ');
+    this.el.hidden = false; document.body.classList.add('walk-open');
+    document.getElementById('walk-close').focus();
+    // start the sound inside the click, so the browser allows it
+    this.stopAudio();
+    this.orig = new Audio(card.rec.audio.original); this.rest = new Audio(card.rec.audio[this.key]);
+    this.rest.preload = 'auto'; this.audio = this.orig;
+    this.data = null; this.wait.hidden = false; this.wait.textContent = 'Getting the record ready…';
+    this.step = 0; this.elapsed = 0; this.paused = false; this.playBtn.textContent = 'Pause';
+    this.markSteps(); this.cap.textContent = this.caps[0];
+    this.orig.play().catch(() => {});
+    this.fit();
+    try {
+      const [so, sv] = await Promise.all([card.spec('original'), card.spec(this.key)]);
+      if (card.top == null) { let m = -Infinity; for (const x of so) if (x > m) m = x; card.top = m; }
+      const top = card.top;
+      this.data = {
+        wo: card.waves.original, wv: card.waves[this.key],
+        so: toCanvas(paint(level(so, top), SOUND)), sv: toCanvas(paint(level(sv, top), SOUND)),
+        mask: toCanvas(paint(effectiveMask(so, sv, top), MASKLUT)), env: {},
+      };
+      this.wait.hidden = true;
+      this.t0 = performance.now(); this.elapsed = 0;
+      this.loop();
+    } catch (e) {
+      this.wait.textContent = location.protocol === 'file:' ? 'This works when the page is opened from its web address.' : 'This record could not be loaded.';
+    }
+  },
+
+  close() {
+    cancelAnimationFrame(this.raf); this.stopAudio();
+    this.el.hidden = true; document.body.classList.remove('walk-open');
+    if (this.trigger) this.trigger.focus();
+  },
+  stopAudio() { for (const a of [this.orig, this.rest]) if (a) { a.pause(); } },
+
+  togglePause() {
+    this.paused = !this.paused;
+    this.playBtn.textContent = this.paused ? 'Play' : 'Pause';
+    if (this.paused) { this.elapsed += (performance.now() - this.t0) / 1000; this.audio.pause(); }
+    else {
+      if (this.step === STEPS.length - 1 && this.audio.ended) { this.go(0); return; }
+      this.t0 = performance.now(); this.audio.play().catch(() => {}); this.loop();
+    }
+  },
+
+  go(i) {
+    const was = this.step; this.step = i; this.elapsed = 0; this.t0 = performance.now();
+    const now = this.audio ? this.audio.currentTime : 0;
+    const want = i === STEPS.length - 1 ? this.rest : this.orig;       // the cleaned version plays in the last step
+    if (want !== this.audio) {
+      this.audio.pause(); this.audio = want;
+      const jump = () => { try { want.currentTime = Math.min(now, (want.duration || 30) - 0.5); } catch (e) {} };
+      if (want.readyState >= 1) jump(); else want.addEventListener('loadedmetadata', jump, { once: true });
+    }
+    if (i === 0 && was !== 0) { try { this.orig.currentTime = 0; } catch (e) {} }
+    if (this.paused) { this.paused = false; this.playBtn.textContent = 'Pause'; }
+    this.audio.play().catch(() => {});
+    this.markSteps(); this.cap.textContent = this.caps[i];
+    this.loop();
+  },
+
+  markSteps() { this.stepEls.forEach((b, k) => { b.classList.toggle('done', k < this.step); b.classList.toggle('on', k === this.step);
+    b.setAttribute('aria-current', k === this.step ? 'step' : 'false'); }); },
+
+  fit() {
+    const r = this.canvas.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    this.canvas.width = Math.round(r.width * d); this.canvas.height = Math.round(r.height * d);
+    this.W = r.width; this.H = r.height; this.ctx.setTransform(d, 0, 0, d, 0, 0);
+    if (this.data) this.data.env = {};
+    this.draw();
+  },
+
+  loop() {
+    cancelAnimationFrame(this.raf);
+    const tick = () => {
+      if (this.el.hidden || this.paused) return;
+      this.draw();
+      const s = STEPS[this.step], t = this.elapsed + (performance.now() - this.t0) / 1000;
+      if (s.secs && t >= s.secs) { this.go(this.step + 1); return; }
+      if (!s.secs && this.audio.ended) { this.paused = true; this.playBtn.textContent = 'Watch again'; this.draw(); return; }
+      this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  },
+
+  progress() {
+    const s = STEPS[this.step];
+    if (REDUCED) return 1;
+    if (!s.secs) return 1;
+    const t = this.elapsed + (this.paused ? 0 : (performance.now() - this.t0) / 1000);
+    return Math.min(1, t / (s.secs * 0.8));                  // finish the motion a little before the step ends
+  },
+
+  envelope(x, w) {   // min and max of the wave for each pixel column
+    const key = (x === this.data.wo ? 'o' : 'v') + w;
+    if (this.data.env[key]) return this.data.env[key];
+    const lo = new Float32Array(w), hi = new Float32Array(w), per = x.length / w;
+    for (let i = 0; i < w; i++) { let a = 1, b = -1; for (let k = Math.floor(i * per), e = Math.floor((i + 1) * per); k < e; k++) { const s = x[k]; if (s < a) a = s; if (s > b) b = s; } lo[i] = a; hi[i] = b; }
+    return (this.data.env[key] = { lo, hi });
+  },
+  wave(x, rx, ry, rw, rh, color, upTo = 1, alpha = 1) {
+    const c = this.ctx, n = Math.max(1, Math.floor(rw)), { lo, hi } = this.envelope(x, n);
+    let peak = 1e-6; for (let i = 0; i < n; i++) peak = Math.max(peak, -lo[i], hi[i]);
+    c.save(); c.globalAlpha = alpha; c.fillStyle = color;
+    const mid = ry + rh / 2, k = rh / 2 / peak;
+    for (let i = 0; i < Math.floor(n * upTo); i++) c.fillRect(rx + i, mid - hi[i] * k, 1, Math.max(1, (hi[i] - lo[i]) * k));
+    c.restore();
+  },
+  image(img, rx, ry, rw, rh, clipW = rw, alpha = 1) {
+    const c = this.ctx; c.save(); c.globalAlpha = alpha; c.beginPath(); c.rect(rx, ry, clipW, rh); c.clip();
+    c.imageSmoothingEnabled = true; c.drawImage(img, rx, ry, rw, rh); c.restore();
+  },
+  label(text, x, y, align = 'left', color = '#a9a6d2', pill = false) {
+    const c = this.ctx; c.save(); c.font = '500 12px Rubik, system-ui, sans-serif'; c.textAlign = align;
+    if (pill) {   // dark backing so the label stays readable on top of a picture or wave
+      const w = c.measureText(text).width + 12, left = align === 'center' ? x - w / 2 : align === 'right' ? x - w + 6 : x - 6;
+      c.fillStyle = 'rgba(23, 24, 61, 0.82)'; c.beginPath(); c.roundRect ? c.roundRect(left, y - 13, w, 18, 6) : c.rect(left, y - 13, w, 18); c.fill();
+    }
+    c.fillStyle = color; c.fillText(text, x, y); c.restore();
+  },
+  line(x, y0, y1, color = '#fff4d0', w = 2) { const c = this.ctx; c.save(); c.strokeStyle = color; c.lineWidth = w; c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y1); c.stroke(); c.restore(); },
+
+  draw() {
+    const c = this.ctx, W = this.W, H = this.H;
+    if (!W) return;
+    c.clearRect(0, 0, W, H);
+    if (!this.data) return;
+    const d = this.data, p = this.progress(), pad = 18, x0 = pad, w = W - 2 * pad, y0 = 16, h = H - 40;
+    const playX = x0 + w * Math.min(1, (this.audio.currentTime || 0) / (this.audio.duration || 30));
+    switch (this.step) {
+      case 0: {   // the record: the wave draws itself
+        this.wave(d.wo, x0, y0, w, h, '#e8b547', p);
+        this.line(playX, y0, y0 + h, '#fff4d0', 1.5);
+        this.label('the original record', x0, H - 10);
+        break;
+      }
+      case 1: {   // a picture: slices sweep into the spectrogram
+        const cut = x0 + w * p;
+        this.image(d.so, x0, y0, w, h, cut - x0);
+        c.save(); c.beginPath(); c.rect(cut, y0, x0 + w - cut, h); c.clip(); this.wave(d.wo, x0, y0, w, h, '#e8b547', 1, 0.85); c.restore();
+        this.line(cut, y0, y0 + h, '#fff4d0', 2);
+        this.label('high', x0 + 10, y0 + 18, 'left', '#e6e3fa', true); this.label('low', x0 + 10, y0 + h - 8, 'left', '#e6e3fa', true);
+        this.label('slices of sound become columns of colour', x0, H - 10);
+        break;
+      }
+      case 2: {   // the network: picture in, U-Net, mask out
+        const thumbW = Math.max(70, w * 0.17), ih = h * 0.82, iy = y0 + (h - ih) / 2;
+        this.image(d.so, x0, iy, thumbW, ih);
+        const mx = x0 + w - thumbW;
+        this.image(d.mask, mx, iy, thumbW, ih, thumbW, Math.max(0, (p - 0.6) / 0.4));
+        c.save(); c.strokeStyle = '#4a4b7d'; c.lineWidth = 1; c.strokeRect(mx + 0.5, iy + 0.5, thumbW - 1, ih - 1); c.restore();
+        const bx0 = x0 + thumbW + 22, bx1 = mx - 22, span = bx1 - bx0;
+        const hs = [0.8, 0.56, 0.36, 0.2, 0.36, 0.56, 0.8], n = hs.length, slot = span / n, bw = Math.min(56, slot * 0.62), cy = y0 + h / 2;
+        const xs = hs.map((_, i) => bx0 + slot * (i + 0.5));
+        c.save(); c.setLineDash([4, 5]); c.lineDashOffset = -performance.now() / 60; c.strokeStyle = 'rgba(232,181,71,0.75)'; c.lineWidth = 1.4;
+        for (let i = 0; i < 3; i++) { const a = xs[i], b = xs[n - 1 - i], top = cy - hs[i] * h / 2 - 6; c.beginPath(); c.moveTo(a, top); c.quadraticCurveTo((a + b) / 2, top - 26 + i * 10, b, top); c.stroke(); }
+        c.restore();
+        const lit = Math.floor(p * (n + 0.999));
+        hs.forEach((f, i) => {
+          const bh = f * h, x = xs[i] - bw / 2, y = cy - bh / 2;
+          c.save(); c.fillStyle = i === 3 ? '#b44a5e' : (i < lit ? '#5a3a80' : '#3a2a5e'); c.strokeStyle = '#e8b547'; c.lineWidth = 1.5;
+          c.beginPath(); c.roundRect ? c.roundRect(x, y, bw, bh, 6) : c.rect(x, y, bw, bh); c.fill(); c.stroke(); c.restore();
+        });
+        if (!REDUCED) {   // a few dots travelling through
+          const pathX = t => x0 + thumbW + (mx - x0 - thumbW) * t;
+          for (let k = 0; k < 3; k++) { const t = ((performance.now() / 2600) + k / 3) % 1; c.save(); c.fillStyle = '#fff4d0'; c.globalAlpha = 0.9 - k * 0.2;
+            c.beginPath(); c.arc(pathX(t), cy, 4 - k * 0.6, 0, Math.PI * 2); c.fill(); c.restore(); }
+        }
+        this.label('picture in', x0 + thumbW / 2, H - 10, 'center');
+        this.label(W < 560 ? (this.kind === 'Aalto' ? '2 U-Nets' : 'U-Net') : (this.kind === 'Aalto' ? 'two U-Nets in a row' : 'squeezed down, built back up'), (bx0 + bx1) / 2, H - 10, 'center');
+        this.label('mask out', mx + thumbW / 2, H - 10, 'center');
+        break;
+      }
+      case 3: {   // the mask
+        this.image(d.mask, x0, y0, w, h, w * Math.min(1, p * 1.15));
+        this.label('bright = keep', x0, H - 10); this.label('dark = turn down', x0 + w, H - 10, 'right');
+        break;
+      }
+      case 4: {   // apply it: wipe from original to cleaned
+        const cut = x0 + w * p;
+        this.image(d.so, x0, y0, w, h);
+        this.image(d.sv, x0, y0, w, h, cut - x0);
+        const band = Math.min(60, w * 0.08);
+        c.save(); c.beginPath(); c.rect(cut, y0, band, h); c.clip(); c.globalAlpha = 0.85; c.drawImage(d.mask, x0, y0, w, h); c.restore();
+        this.line(cut, y0, y0 + h, '#fff4d0', 2);
+        this.label('cleaned', x0, H - 10); this.label('original', x0 + w, H - 10, 'right');
+        break;
+      }
+      case 5: {   // back to sound
+        const hh = (h - 12) / 2;
+        this.wave(d.wo, x0, y0, w, hh, '#b44a5e', 1, 0.8);
+        this.wave(d.wv, x0, y0 + hh + 12, w, hh, '#e8b547', 1);
+        this.line(playX, y0, y0 + h, '#fff4d0', 1.5);
+        this.label('original', x0 + 10, y0 + 16, 'left', '#e6e3fa', true);
+        this.label(`${this.name}, now playing`, x0 + 10, y0 + hh + 30, 'left', '#e6e3fa', true);
+        break;
+      }
+    }
+  },
+};
+
 /* ---------------- page ---------------- */
 function init() {
+  Walk.setup();
   const legend = document.getElementById('legend');
   for (const v of VERSIONS) legend.insertAdjacentHTML('beforeend', `<dt>${v.name}, ${v.hint}</dt><dd>${v.about}</dd>`);
 

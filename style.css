@@ -200,3 +200,52 @@ details[open] .summary-hint::after { transform: rotate(-135deg); font-size: 0.9r
   .is-spinning #hero-disc, .record.is-playing .play .mini-disc { animation: none; }
   .spec .fade { transition: none; }
 }
+
+/* ---------- "See it at work" link in each card ---------- */
+.how { font: 500 0.92rem var(--body); color: var(--ink); background: none; border: 0; padding: 6px 2px; cursor: pointer;
+  display: inline-flex; gap: 7px; align-items: center; text-decoration: underline; text-decoration-color: var(--rose);
+  text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.how:hover { color: var(--rose); }
+.how svg { width: 16px; height: 16px; flex: none; }
+.how[hidden] { display: none; }
+.how:focus-visible { outline: 3px solid var(--rose); outline-offset: 2px; border-radius: 4px; }
+
+/* ---------- walkthrough panel ---------- */
+.walk { position: fixed; inset: 0; z-index: 50; background: rgba(23, 24, 61, 0.55); display: grid; place-items: center; padding: 18px; }
+.walk[hidden] { display: none; }
+.walk-panel { width: min(1000px, 100%); max-height: calc(100vh - 36px); overflow: auto; background: var(--night); color: #efeaff;
+  border: 2px solid var(--ink); border-radius: 20px; padding: 22px 26px 20px; }
+.walk-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.walk h2 { color: #fff4d0; font-size: clamp(1.25rem, 2.6vw, 1.6rem); margin: 0; }
+.walk-record { margin: 4px 0 0; color: #a9a6d2; font-size: 0.92rem; }
+.walk-btn { font: 500 0.9rem var(--body); color: #efeaff; background: none; border: 2px solid #4a4b7d; border-radius: 999px;
+  padding: 5px 14px; cursor: pointer; white-space: nowrap; }
+.walk-btn:hover { border-color: #c9c6e8; }
+.walk-btn.main { background: var(--gold); border-color: var(--gold); color: var(--night); min-width: 84px; }
+.walk-btn:focus-visible, .walk-step:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.walk-steps { list-style: none; margin: 18px 0 14px; padding: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.walk-step { all: unset; display: block; width: 100%; box-sizing: border-box; cursor: pointer; border-top: 3px solid #3a3b6b;
+  padding-top: 7px; font-size: 0.78rem; color: #9e9cc6; }
+.walk-step b { display: block; font-family: var(--display); font-weight: 700; font-size: 0.97rem; color: #c9c6e8;
+  font-variation-settings: 'SOFT' 100, 'WONK' 1; }
+.walk-step.done { border-color: var(--rose); }
+.walk-step.done b { color: #e9d9ef; }
+.walk-step.on { border-color: var(--gold); }
+.walk-step.on b { color: #fff4d0; }
+.walk-canvas { position: relative; height: clamp(210px, 34vw, 320px); border-radius: 12px; background: #121334; border: 1px solid #2c2d5c; overflow: hidden; }
+.walk-canvas canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.walk-wait { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #c9c6e8; font-size: 0.95rem; }
+.walk-wait[hidden] { display: none; }
+.walk-foot { display: flex; justify-content: space-between; align-items: center; gap: 18px; margin-top: 14px; }
+.walk-caption { margin: 0; max-width: 42em; color: #dcd8f5; font-size: 0.98rem; min-height: 3.2em; }
+.walk-ctl { display: flex; gap: 8px; flex: none; }
+body.walk-open { overflow: hidden; }
+
+@media (max-width: 700px) {
+  .walk { padding: 8px; }
+  .walk-panel { padding: 16px 14px 14px; border-radius: 16px; max-height: calc(100vh - 16px); }
+  .walk-steps { grid-template-columns: repeat(3, 1fr); gap: 8px 8px; }
+  .walk-step span { display: none; }
+  .walk-foot { flex-direction: column; align-items: stretch; }
+  .walk-ctl { justify-content: space-between; }
+}
