@@ -76,6 +76,7 @@ function ramp(stops) {   // 256-entry colour table from [position, '#rrggbb'] st
 }
 const SOUND = ramp([[0, '#17183d'], [0.32, '#432a66'], [0.58, '#b44a5e'], [0.8, '#e8b547'], [1, '#fff4d0']]);
 const GONE = ramp([[0, '#17183d'], [0.45, '#7a3a63'], [0.75, '#e8b547'], [1, '#fff4d0']]);
+const ADDED = ramp([[0, '#17183d'], [0.45, '#1f5f6b'], [0.75, '#5fd3c4'], [1, '#e9fff9']]);   // sound the generative version added
 
 function paint(values, lut, base) {   // values in 0..1 -> ImageData; optional dim base layer
   const { COLS, ROWS } = SPEC, img = new ImageData(COLS, ROWS), d = img.data;
@@ -206,12 +207,17 @@ class RecordCard {
       const orig = await this.spec('original');
       if (this.top == null) { let m = -Infinity; for (const v of orig) if (v > m) m = v; this.top = m; }
       if (view === 'removed' && key === 'original') { this.msg.textContent = 'Pick a model below to see what it took out.'; this.draw(null); return; }
-      if (view === 'removed' && key === 'gen') { this.msg.textContent = 'Generative restoration adds sound back rather than only removing it. Switch to The sound to see the rebuilt high frequencies.'; this.draw(null); return; }
       const cur = key === 'original' ? orig : await this.spec(key);
       if (key !== this.key || view !== this.view) return;          // the user moved on while this was loading
       let img;
       if (view === 'sound') img = paint(level(cur, this.top), SOUND);
-      else {
+      else if (key === 'gen') {          // what it added: louder than Model 5 (whose output it started from)
+        const base = await this.spec('m5');
+        if (key !== this.key || view !== this.view) return;
+        const m = blur(base), c = blur(cur), added = new Float32Array(cur.length), floor = this.top - SPEC.RANGE;
+        for (let i = 0; i < cur.length; i++) added[i] = c[i] < floor ? 0 : Math.max(0, Math.min(1, (c[i] - m[i] - 1.5) / 15));
+        img = paint(added, ADDED, level(base, this.top));
+      } else {
         const o = blur(orig), c = blur(cur), gone = new Float32Array(cur.length), floor = this.top - SPEC.RANGE;
         for (let i = 0; i < cur.length; i++) gone[i] = o[i] < floor ? 0 : Math.max(0, Math.min(1, (o[i] - c[i] - 1.5) / 15));
         img = paint(gone, GONE, level(orig, this.top));
@@ -232,7 +238,8 @@ class RecordCard {
     const v = VERSIONS.find(x => x.key === this.key);
     this.howBtn.hidden = this.key === 'original' || this.key === 'gen';
     this.howBtn.querySelector('.how-text').textContent = `See ${v.name} at work`;
-    this.tag.textContent = this.view === 'removed' ? (this.key === 'original' || this.key === 'gen' ? 'What it removed' : `Removed by ${v.name}`) : v.name;
+    this.tag.textContent = this.view === 'removed' ? (this.key === 'original' ? 'What it removed' : this.key === 'gen' ? 'Added by BABE-2' : `Removed by ${v.name}`) : v.name;
+    this.specEl.closest('.record').querySelector('[data-view="removed"]').textContent = this.key === 'gen' ? 'What it added' : 'What it removed';
   }
   setView(view) {
     if (view === this.view) return;
