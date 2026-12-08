@@ -169,6 +169,8 @@ details[open] .summary-hint::after { transform: rotate(-135deg); font-size: 0.9r
 .show-db .v-db { display: block; }
 .v[aria-checked="true"] { border-color: var(--ink); background: var(--gold); }
 .v[aria-checked="true"] .v-hint { color: var(--ink); }
+.v.gen { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; border-style: dashed; }   /* generative pilot: its own row */
+.v.gen[aria-checked="true"] { border-style: solid; }
 
 .v:focus-visible, .play:focus-visible, .filter:focus-visible, .view button:focus-visible, summary:focus-visible, .spec:focus-visible {
   outline: 3px solid var(--rose); outline-offset: 2px; }

@@ -977,7 +977,8 @@ window.GALLERY = {
     "m2": "audio3/r38_m2.mp3",
     "m3": "audio3/r38_m3.mp3",
     "m4": "audio3/r38_m4.mp3",
-    "m5": "audio3/r38_m5.mp3"
+    "m5": "audio3/r38_m5.mp3",
+    "gen": "audio5/r38_gen.mp3"
    },
    "noise_db": {
     "aalto": -2.5,
@@ -986,7 +987,8 @@ window.GALLERY = {
     "m3": -2.2,
     "m4": -2.8,
     "m5": -2.9
-   }
+   },
+   "gen_seconds": 12.0
   },
   {
    "id": "78_sahil-guefoun-i_cheikh-youssef-el-menialawi-caire_gbia0299355a",
@@ -1003,7 +1005,8 @@ window.GALLERY = {
     "m2": "audio3/r39_m2.mp3",
     "m3": "audio3/r39_m3.mp3",
     "m4": "audio3/r39_m4.mp3",
-    "m5": "audio3/r39_m5.mp3"
+    "m5": "audio3/r39_m5.mp3",
+    "gen": "audio5/r39_gen.mp3"
    },
    "noise_db": {
     "aalto": -7.1,
@@ -1012,7 +1015,8 @@ window.GALLERY = {
     "m3": -5.3,
     "m4": -15.5,
     "m5": -15.7
-   }
+   },
+   "gen_seconds": 12.0
   },
   {
    "id": "78_sahil-guefoun-ii_cheikh-youssef-el-menialawi-caire_gbia0299355b",
@@ -1029,7 +1033,8 @@ window.GALLERY = {
     "m2": "audio3/r40_m2.mp3",
     "m3": "audio3/r40_m3.mp3",
     "m4": "audio3/r40_m4.mp3",
-    "m5": "audio3/r40_m5.mp3"
+    "m5": "audio3/r40_m5.mp3",
+    "gen": "audio5/r40_gen.mp3"
    },
    "noise_db": {
     "aalto": -7.1,
@@ -1038,7 +1043,8 @@ window.GALLERY = {
     "m3": -5.4,
     "m4": -11.5,
     "m5": -11.7
-   }
+   },
+   "gen_seconds": 12.0
   },
   {
    "id": "78_bifticarak-eh-yefidak-i_feu-cheikh-youssef-el-menialawi_gbia0297717a",
@@ -1055,7 +1061,8 @@ window.GALLERY = {
     "m2": "audio3/r41_m2.mp3",
     "m3": "audio3/r41_m3.mp3",
     "m4": "audio3/r41_m4.mp3",
-    "m5": "audio3/r41_m5.mp3"
+    "m5": "audio3/r41_m5.mp3",
+    "gen": "audio5/r41_gen.mp3"
    },
    "noise_db": {
     "aalto": -7.5,
@@ -1064,7 +1071,8 @@ window.GALLERY = {
     "m3": -5.3,
     "m4": -14.3,
     "m5": -14.4
-   }
+   },
+   "gen_seconds": 12.0
   },
   {
    "id": "78_bifticarak-eh-yefidak-ii_feu-cheikh-youssef-el-menialawi_gbia0297717b",
@@ -1081,7 +1089,8 @@ window.GALLERY = {
     "m2": "audio3/r42_m2.mp3",
     "m3": "audio3/r42_m3.mp3",
     "m4": "audio3/r42_m4.mp3",
-    "m5": "audio3/r42_m5.mp3"
+    "m5": "audio3/r42_m5.mp3",
+    "gen": "audio5/r42_gen.mp3"
    },
    "noise_db": {
     "aalto": -6.6,
@@ -1090,7 +1099,8 @@ window.GALLERY = {
     "m3": -4.5,
     "m4": -11.8,
     "m5": -12.0
-   }
+   },
+   "gen_seconds": 12.0
   },
   {
    "id": "78_none-legible_layali-nahawand-ii-cheikh-abou-el-ela-mohamed-caire_gbia0299707b",
@@ -1107,7 +1117,8 @@ window.GALLERY = {
     "m2": "audio4/r43_m2.mp3",
     "m3": "audio4/r43_m3.mp3",
     "m4": "audio4/r43_m4.mp3",
-    "m5": "audio4/r43_m5.mp3"
+    "m5": "audio4/r43_m5.mp3",
+    "gen": "audio5/r43_gen.mp3"
    },
    "noise_db": {
     "aalto": -6.3,
@@ -1116,7 +1127,8 @@ window.GALLERY = {
     "m3": -5.1,
     "m4": -9.0,
     "m5": -9.1
-   }
+   },
+   "gen_seconds": 12.0
   },
   {
    "id": "78_ilzam-bab-rabbak-i_mahmoud-el-boulaki-caire_gbia0299665a",
@@ -1133,7 +1145,8 @@ window.GALLERY = {
     "m2": "audio4/r44_m2.mp3",
     "m3": "audio4/r44_m3.mp3",
     "m4": "audio4/r44_m4.mp3",
-    "m5": "audio4/r44_m5.mp3"
+    "m5": "audio4/r44_m5.mp3",
+    "gen": "audio5/r44_gen.mp3"
    },
    "noise_db": {
     "aalto": -7.2,
@@ -1142,7 +1155,8 @@ window.GALLERY = {
     "m3": -5.4,
     "m4": -11.7,
     "m5": -12.0
-   }
+   },
+   "gen_seconds": 12.0
   },
   {
    "id": "78_ilzam-bab-rabbak-ii_mahmoud-el-boulaki-caire_gbia0299665b",
@@ -1159,7 +1173,8 @@ window.GALLERY = {
     "m2": "audio4/r45_m2.mp3",
     "m3": "audio4/r45_m3.mp3",
     "m4": "audio4/r45_m4.mp3",
-    "m5": "audio4/r45_m5.mp3"
+    "m5": "audio4/r45_m5.mp3",
+    "gen": "audio5/r45_gen.mp3"
    },
    "noise_db": {
     "aalto": -3.7,
@@ -1168,7 +1183,8 @@ window.GALLERY = {
     "m3": -3.3,
     "m4": -4.2,
     "m5": -4.2
-   }
+   },
+   "gen_seconds": 12.0
   },
   {
    "id": "78_mohamad-shamkh_mal-albak-alaya_gbia0073185a",
@@ -1185,7 +1201,8 @@ window.GALLERY = {
     "m2": "audio4/r46_m2.mp3",
     "m3": "audio4/r46_m3.mp3",
     "m4": "audio4/r46_m4.mp3",
-    "m5": "audio4/r46_m5.mp3"
+    "m5": "audio4/r46_m5.mp3",
+    "gen": "audio5/r46_gen.mp3"
    },
    "noise_db": {
     "aalto": -6.6,
@@ -1194,7 +1211,8 @@ window.GALLERY = {
     "m3": -6.6,
     "m4": -6.0,
     "m5": -6.4
-   }
+   },
+   "gen_seconds": 12.0
   },
   {
    "id": "78_dar-el-bachayer-ii_mohamed-eff-abdel-wahhab_gbia0322518b",
@@ -1211,7 +1229,8 @@ window.GALLERY = {
     "m2": "audio4/r47_m2.mp3",
     "m3": "audio4/r47_m3.mp3",
     "m4": "audio4/r47_m4.mp3",
-    "m5": "audio4/r47_m5.mp3"
+    "m5": "audio4/r47_m5.mp3",
+    "gen": "audio5/r47_gen.mp3"
    },
    "noise_db": {
     "aalto": -10.3,
@@ -1220,7 +1239,8 @@ window.GALLERY = {
     "m3": -9.6,
     "m4": -11.2,
     "m5": -11.4
-   }
+   },
+   "gen_seconds": 12.0
   },
   {
    "id": "78_dar-el-bachayer_mohamed-eff-abdel-wahhab_gbia0322518a",
@@ -1237,7 +1257,8 @@ window.GALLERY = {
     "m2": "audio4/r48_m2.mp3",
     "m3": "audio4/r48_m3.mp3",
     "m4": "audio4/r48_m4.mp3",
-    "m5": "audio4/r48_m5.mp3"
+    "m5": "audio4/r48_m5.mp3",
+    "gen": "audio5/r48_gen.mp3"
    },
    "noise_db": {
     "aalto": -9.4,
@@ -1246,7 +1267,8 @@ window.GALLERY = {
     "m3": -8.8,
     "m4": -10.6,
     "m5": -10.9
-   }
+   },
+   "gen_seconds": 12.0
   },
   {
    "id": "78_none-legible_prof-moh-abdel-wahab_gbia0299894a",
@@ -1263,7 +1285,8 @@ window.GALLERY = {
     "m2": "audio4/r49_m2.mp3",
     "m3": "audio4/r49_m3.mp3",
     "m4": "audio4/r49_m4.mp3",
-    "m5": "audio4/r49_m5.mp3"
+    "m5": "audio4/r49_m5.mp3",
+    "gen": "audio5/r49_gen.mp3"
    },
    "noise_db": {
     "aalto": -5.6,
@@ -1272,7 +1295,8 @@ window.GALLERY = {
     "m3": -4.7,
     "m4": -8.8,
     "m5": -8.9
-   }
+   },
+   "gen_seconds": 12.0
   },
   {
    "id": "78_none-legible_prof-moh-abdel-wahab_gbia0299894b",
@@ -1289,7 +1313,8 @@ window.GALLERY = {
     "m2": "audio4/r50_m2.mp3",
     "m3": "audio4/r50_m3.mp3",
     "m4": "audio4/r50_m4.mp3",
-    "m5": "audio4/r50_m5.mp3"
+    "m5": "audio4/r50_m5.mp3",
+    "gen": "audio5/r50_gen.mp3"
    },
    "noise_db": {
     "aalto": -3.0,
@@ -1298,7 +1323,8 @@ window.GALLERY = {
     "m3": -2.7,
     "m4": -3.5,
     "m5": -3.5
-   }
+   },
+   "gen_seconds": 12.0
   },
   {
    "id": "78_none-legible_prof-mohamed-abdel-wahab_gbia0393203a",
@@ -1315,7 +1341,8 @@ window.GALLERY = {
     "m2": "audio4/r51_m2.mp3",
     "m3": "audio4/r51_m3.mp3",
     "m4": "audio4/r51_m4.mp3",
-    "m5": "audio4/r51_m5.mp3"
+    "m5": "audio4/r51_m5.mp3",
+    "gen": "audio5/r51_gen.mp3"
    },
    "noise_db": {
     "aalto": -10.0,
@@ -1324,7 +1351,8 @@ window.GALLERY = {
     "m3": -10.2,
     "m4": -9.9,
     "m5": -10.1
-   }
+   },
+   "gen_seconds": 12.0
   },
   {
    "id": "78_ya-maria-ii_zaki-eff-mourad-caire_gbia0302662b",
@@ -1341,7 +1369,8 @@ window.GALLERY = {
     "m2": "audio4/r52_m2.mp3",
     "m3": "audio4/r52_m3.mp3",
     "m4": "audio4/r52_m4.mp3",
-    "m5": "audio4/r52_m5.mp3"
+    "m5": "audio4/r52_m5.mp3",
+    "gen": "audio5/r52_gen.mp3"
    },
    "noise_db": {
     "aalto": -5.3,
@@ -1350,7 +1379,8 @@ window.GALLERY = {
     "m3": -4.7,
     "m4": -6.8,
     "m5": -6.8
-   }
+   },
+   "gen_seconds": 12.0
   },
   {
    "id": "78_as-ahar-wa-abat_gbia0310714b",
@@ -1367,7 +1397,8 @@ window.GALLERY = {
     "m2": "audio4/r53_m2.mp3",
     "m3": "audio4/r53_m3.mp3",
     "m4": "audio4/r53_m4.mp3",
-    "m5": "audio4/r53_m5.mp3"
+    "m5": "audio4/r53_m5.mp3",
+    "gen": "audio5/r53_gen.mp3"
    },
    "noise_db": {
     "aalto": -2.0,
@@ -1376,7 +1407,8 @@ window.GALLERY = {
     "m3": -2.0,
     "m4": -1.9,
     "m5": -1.9
-   }
+   },
+   "gen_seconds": 12.0
   }
  ]
 };

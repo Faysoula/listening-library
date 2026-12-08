@@ -15,6 +15,8 @@ const VERSIONS = [
     about: "Model 2 fine-tuned on real damaged Arabic 78s, using the noise in the records' run-in grooves as extra noise to learn from (Noisier2Noise)." },
   { key: 'm5', name: 'Model 5', hint: '+ more noise',
     about: "Model 4's recipe with about 21 times more real record noise, found automatically in quiet moments throughout the records. Trained after the listening test, so it has only been compared by measurement." },
+  { key: 'gen', name: 'Generative restoration', hint: 'Model 5 + BABE-2 · first 12 s',
+    about: "A pilot on the 16 heavily damaged records only. Model 5's output is passed through BABE-2 (Moliner et al., 2024), a diffusion model pretrained on Western singing voice that rebuilds the high frequencies 78s lost. Unlike the models above it adds sound instead of only removing it, so the result is a reconstruction, not the original performance. Only the first 12 seconds were restored, because it is slow (about 100 GPU-seconds per second of audio). It was not part of the listening test." },
 ];
 const DAMAGE = { light: 'Light damage', medium: 'Medium damage', heavy: 'Heavy damage' };
 
@@ -109,6 +111,8 @@ async function decode(url) {
   return { x: audio.getChannelData(0), sr: audio.sampleRate };
 }
 
+const padTo = (x, n) => { if (x.length >= n) return x; const y = new Float32Array(n); y.set(x); return y; };   // silence after a shorter clip
+
 /* ---------------- one record ---------------- */
 const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -166,7 +170,7 @@ class RecordCard {
       const n = r.noise_db && r.noise_db[v.key];
       const db = n != null ? `${n > 0 ? '+' : '−'}${Math.abs(n).toFixed(1)} dB` : 'n/a';
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'v'; b.dataset.key = v.key; b.setAttribute('role', 'radio');
+      b.type = 'button'; b.className = v.key === 'gen' ? 'v gen' : 'v'; b.dataset.key = v.key; b.setAttribute('role', 'radio');
       b.setAttribute('aria-checked', String(v.key === this.key));
       b.innerHTML = `<span class="v-name">${v.name}</span><span class="v-hint">${v.hint}</span><span class="v-db">${db}</span>`;
       b.addEventListener('click', () => this.select(v.key));
@@ -193,7 +197,7 @@ class RecordCard {
   /* pictures */
   async spec(key) {
     if (this.specs[key]) return this.specs[key];
-    if (!this.pending[key]) this.pending[key] = decode(this.rec.audio[key]).then(({ x, sr }) => { this.waves[key] = x; return (this.specs[key] = spectrogram(x, sr)); });
+    if (!this.pending[key]) this.pending[key] = decode(this.rec.audio[key]).then(({ x, sr }) => { x = padTo(x, key === 'gen' ? Math.round((this.rec.seconds || 30) * sr) : 0); this.waves[key] = x; return (this.specs[key] = spectrogram(x, sr)); });
     return this.pending[key];
   }
   async showPicture() {
@@ -202,6 +206,7 @@ class RecordCard {
       const orig = await this.spec('original');
       if (this.top == null) { let m = -Infinity; for (const v of orig) if (v > m) m = v; this.top = m; }
       if (view === 'removed' && key === 'original') { this.msg.textContent = 'Pick a model below to see what it took out.'; this.draw(null); return; }
+      if (view === 'removed' && key === 'gen') { this.msg.textContent = 'Generative restoration adds sound back rather than only removing it. Switch to The sound to see the rebuilt high frequencies.'; this.draw(null); return; }
       const cur = key === 'original' ? orig : await this.spec(key);
       if (key !== this.key || view !== this.view) return;          // the user moved on while this was loading
       let img;
@@ -225,9 +230,9 @@ class RecordCard {
   warmUp() { for (const v of this.versions) this.spec(v.key).catch(() => {}); }     // decode every version so switching is instant
   updateTag() {
     const v = VERSIONS.find(x => x.key === this.key);
-    this.howBtn.hidden = this.key === 'original';
+    this.howBtn.hidden = this.key === 'original' || this.key === 'gen';
     this.howBtn.querySelector('.how-text').textContent = `See ${v.name} at work`;
-    this.tag.textContent = this.view === 'removed' ? (this.key === 'original' ? 'What it removed' : `Removed by ${v.name}`) : v.name;
+    this.tag.textContent = this.view === 'removed' ? (this.key === 'original' || this.key === 'gen' ? 'What it removed' : `Removed by ${v.name}`) : v.name;
   }
   setView(view) {
     if (view === this.view) return;
@@ -243,7 +248,7 @@ class RecordCard {
     for (const v of this.versions) {
       const a = new Audio(); a.preload = 'auto'; a.src = this.rec.audio[v.key];
       a.addEventListener('timeupdate', () => { if (v.key === this.key) this.showTime(); });
-      a.addEventListener('loadedmetadata', () => { if (v.key === this.key && a.duration) { this.duration = a.duration; this.showTime(); } });
+      a.addEventListener('loadedmetadata', () => { if (v.key === this.key && a.duration && v.key !== 'gen') { this.duration = a.duration; this.showTime(); } });
       a.addEventListener('ended', () => { if (v.key === this.key) { this.setPlaying(false); this.seekTo(0); } });
       this.audios[v.key] = a;
     }
@@ -269,7 +274,7 @@ class RecordCard {
     if (this.audio) this.audio.pause();
     this.key = key;
     this.root.querySelectorAll('.v').forEach(b => b.setAttribute('aria-checked', String(b.dataset.key === key)));
-    this.load(); this.setTime(this.audio, t);
+    this.load(); this.setTime(this.audio, key === 'gen' && t >= (this.rec.gen_seconds || 12) ? 0 : t);
     if (wasPlaying) this.play();
     this.updateTag(); this.showPicture();
   }
