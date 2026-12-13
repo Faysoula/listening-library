@@ -8,6 +8,7 @@ The page is plain HTML, CSS and JavaScript with no build step:
 - `index.html`, `style.css`, `app.js`: the page
 - `records.js`: the list of records and their audio files
 - `audio1/` to `audio4/`: 30-second MP3 excerpts, one per record and version
+- `audio5/`: generative restoration pilot (Model 5 + BABE-2) for the 16 heavily damaged records, first 12 seconds only
 
 To view it locally, open `index.html` in a browser (sound works; the spectrograms need a web address).
 - `fonts/`: Fraunces and Rubik web fonts (SIL Open Font License, see the license files)
